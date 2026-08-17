@@ -1,0 +1,42 @@
+{
+  "$schema": "https://raw.githubusercontent.com/vicinaehq/vicinae/refs/heads/main/extra/schemas/extension.json",
+  "name": "hyprland-monitors",
+  "title": "Hyprland Monitors",
+  "description": "A simple monitor management extension for Hyprland",
+  "categories": ["System"],
+  "license": "MIT",
+  "platforms": ["Linux"],
+  "author": "fredrikmwold",
+  "contributors": [],
+  "pastContributors": [],
+  "icon": "extension_icon.png",
+  "commands": [
+    {
+      "name": "hyprland-monitors",
+      "title": "Monitor Settings",
+      "subtitle": "Customize your monitor settings",
+      "description": "Customize your monitor settings",
+      "mode": "view"
+    },
+    {
+      "name": "configure-monitors",
+      "title": "Configure active monitor",
+      "subtitle": "Configure active monitor",
+      "description": "Configure active monitor",
+      "mode": "view"
+    }
+  ],
+  "scripts": {
+    "build": "vici build",
+    "dev": "vici develop",
+    "format": "biome format --write src",
+    "lint": "vici lint"
+  },
+  "dependencies": {
+    "@vicinae/api": "^0.22.2"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.3.2",
+    "typescript": "^5.9.2"
+  }
+}
