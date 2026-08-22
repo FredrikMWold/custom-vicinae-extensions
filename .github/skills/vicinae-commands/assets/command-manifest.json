@@ -1,0 +1,8 @@
+{
+  "name": "exampleCommand",
+  "title": "Example Command",
+  "subtitle": "Browse items",
+  "description": "Browse and open items from the service.",
+  "mode": "view",
+  "keywords": ["service", "items", "browse"]
+}

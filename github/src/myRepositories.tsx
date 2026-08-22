@@ -1,8 +1,10 @@
-import { Action, ActionPanel, List } from "@vicinae/api";
+import { List } from "@vicinae/api";
 
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { useFavoriteRepositories } from "./hooks/useFavoriteRepositories";
 import { useGetMyRepos } from "./hooks/useGetRepos";
 import { persister, queryClient } from "./queryClient";
+import { RepositoryListItem } from "./RepositoryListItem";
 
 function Repositories() {
   return (
@@ -17,6 +19,7 @@ function Repositories() {
 
 function Command() {
   const { data: repos = [], isLoading, isFetching } = useGetMyRepos();
+  const { isFavorite, toggleFavorite } = useFavoriteRepositories();
 
   return (
     <List
@@ -24,37 +27,11 @@ function Command() {
       searchBarPlaceholder="Filter repositories by name..."
     >
       {repos.map((repo) => (
-        <List.Item
+        <RepositoryListItem
           key={repo.id}
-          title={repo.name}
-          subtitle={repo.full_name}
-          icon={{ source: repo.owner?.avatar_url || "", fallback: "repo.svg" }}
-          accessories={[
-            { text: `${repo.stargazers_count} ⭐` },
-            { text: `${repo.forks_count} 🍴` },
-            ...(repo.language ? [{ text: repo.language }] : []),
-          ]}
-          actions={
-            <ActionPanel>
-              <Action.OpenInBrowser
-                title="Open Repository"
-                url={repo.html_url}
-              />
-              <Action.CopyToClipboard
-                title="Copy URL"
-                content={repo.html_url}
-                shortcut={{ modifiers: ["ctrl"], key: "c" }}
-              />
-              <Action.CopyToClipboard
-                title="Copy Clone URL (HTTPS)"
-                content={repo.html_url + ".git"}
-              />
-              <Action.CopyToClipboard
-                title="Copy Clone URL (SSH)"
-                content={repo.git_url}
-              />
-            </ActionPanel>
-          }
+          repository={repo}
+          isFavorite={isFavorite(repo)}
+          onToggleFavorite={() => toggleFavorite(repo)}
         />
       ))}
     </List>

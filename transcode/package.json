@@ -1,0 +1,37 @@
+{
+  "$schema": "https://raw.githubusercontent.com/vicinaehq/vicinae/refs/heads/main/extra/schemas/extension.json",
+  "name": "transcode",
+  "title": "Transcode",
+  "description": "Transcode media files with FFmpeg",
+  "categories": ["Media"],
+  "license": "MIT",
+  "platforms": ["Linux", "macOS"],
+  "author": "FredrikMWold",
+  "contributors": [],
+  "pastContributors": [],
+  "icon": "transcode.svg",
+  "commands": [
+    {
+      "name": "mp4ToGif",
+      "title": "MP4 to GIF",
+      "subtitle": "Create a high-quality GIF",
+      "description": "Convert an MP4 video to a GIF with selectable quality presets",
+      "mode": "view",
+      "keywords": ["transcode", "convert", "mp4", "gif", "ffmpeg", "video"]
+    }
+  ],
+  "scripts": {
+    "build": "vici build",
+    "dev": "vici develop",
+    "format": "biome format --write src",
+    "lint": "vici lint"
+  },
+  "dependencies": {
+    "@vicinae/api": "^0.22.2"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.4.8",
+    "@types/node": "^22.1.0",
+    "typescript": "^5.9.3"
+  }
+}

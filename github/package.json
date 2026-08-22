@@ -4,10 +4,14 @@
   "description": "Work with issues, pull requests, manage workflows, search repositories and stay on top of notifications",
   "version": "1.0.0",
   "author": "knoopx",
-  "contributors": ["FredrikMWold"],
+  "contributors": [
+    "FredrikMWold"
+  ],
   "license": "MIT",
   "icon": "icon.png",
-  "categories": ["Developer Tools"],
+  "categories": [
+    "Developer Tools"
+  ],
   "commands": [
     {
       "name": "issues",
@@ -94,6 +98,20 @@
         "repositories",
         "repos",
         "code"
+      ]
+    },
+    {
+      "name": "favoriteRepositories",
+      "title": "Favorite Repositories",
+      "subtitle": "Browse your favorite repositories",
+      "description": "Open repositories saved as favorites.",
+      "mode": "view",
+      "keywords": [
+        "github",
+        "favorite",
+        "repositories",
+        "repos",
+        "bookmarks"
       ]
     }
   ],
