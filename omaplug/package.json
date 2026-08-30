@@ -1,0 +1,45 @@
+{
+  "$schema": "https://raw.githubusercontent.com/vicinaehq/vicinae/refs/heads/main/extra/schemas/extension.json",
+  "name": "omaplug",
+  "title": "Omaplug",
+  "description": "Manage installed Omarchy plugins from Vicinae",
+  "categories": ["System", "Developer Tools"],
+  "license": "MIT",
+  "platforms": ["Linux"],
+  "author": "FredrikMWold",
+  "icon": "omaplug.svg",
+  "contributors": [],
+  "pastContributors": [],
+  "commands": [
+    {
+      "name": "manage-plugins",
+      "title": "Manage Omarchy Plugins",
+      "subtitle": "Omaplug",
+      "description": "Enable, update, inspect, and remove Omarchy plugins",
+      "mode": "view",
+      "keywords": ["omarchy", "plugin", "extension", "omaplug"]
+    },
+    {
+      "name": "add-plugin",
+      "title": "Add Omarchy Plugin",
+      "subtitle": "Omaplug",
+      "description": "Install an Omarchy plugin from a trusted GitHub repository",
+      "mode": "view",
+      "keywords": ["omarchy", "plugin", "install", "add", "omaplug"]
+    }
+  ],
+  "scripts": {
+    "build": "vici build",
+    "dev": "vici develop",
+    "format": "biome format --write src",
+    "lint": "vici lint"
+  },
+  "dependencies": {
+    "@vicinae/api": "^0.22.2"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.4.8",
+    "@types/node": "^24.3.0",
+    "typescript": "^5.9.3"
+  }
+}
