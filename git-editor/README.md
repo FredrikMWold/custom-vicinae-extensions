@@ -8,13 +8,16 @@ Use Vicinae as your git editor for commits and interactive rebases.
 
 Write commit messages with a user-friendly interface. Choose between two commit styles:
 
+- **Copilot prefill** - Generates a suggested message from the current branch and all staged changes
 - **Conventional Commits** - Structured commit messages with type, scope, and breaking change indicators
-  - Types: `feat`, `fix`, `docs`, `ci`, `wip`
+  - Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`, `wip`
   - Optional scope
   - Breaking change flag
 - **Simple** - Free-form commit message
 
 You can swap between commit styles at any time while writing your message.
+
+Commit suggestions use `gpt-5.4-mini` through the GitHub Copilot CLI in headless mode. Install the `copilot` command, authenticate it, and ensure it is available on `PATH`. Existing commit messages are never replaced.
 
 ### Interactive Rebase
 

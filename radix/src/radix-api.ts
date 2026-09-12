@@ -381,10 +381,14 @@ export const getPipelineJobsForAllApplications = async (
 ): Promise<PipelineJobsResult> => {
 	const preferences = getPreferenceValues<RadixPreferences>();
 	const configuredApplicationNames = getApplicationFilter(preferences);
-	const applicationNames = selectedApplicationName
-		? [selectedApplicationName]
-		: configuredApplicationNames;
-	const applications = applicationNames.map((name) => ({ name }));
+	const applications = selectedApplicationName
+		? [{ name: selectedApplicationName }]
+		: configuredApplicationNames.length > 0
+			? configuredApplicationNames.map((name) => ({ name }))
+			: await getApplications();
+	const applicationNames = applications
+		.map((application) => application.name)
+		.filter((name): name is string => Boolean(name));
 
 	const results = await mapWithConcurrency(
 		applicationNames,

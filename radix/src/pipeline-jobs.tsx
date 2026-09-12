@@ -166,7 +166,8 @@ export default function PipelineJobs() {
 			) : null}
 
 			{!isLoading &&
-			!error &&
+			!isLoadingApplications &&
+			!firstError &&
 			jobs.length === 0 &&
 			failedApplications.length === 0 ? (
 				<List.EmptyView
