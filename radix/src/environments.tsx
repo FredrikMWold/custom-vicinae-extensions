@@ -34,6 +34,7 @@ export default function Environments() {
 	const host = getCurrentApiHost();
 	const [selectedApplication, setSelectedApplication] =
 		useState(ALL_APPLICATIONS);
+	const [isAuthenticationCleared, setIsAuthenticationCleared] = useState(false);
 	const selectedApplicationName =
 		selectedApplication === ALL_APPLICATIONS ? undefined : selectedApplication;
 	const [isShowingDetail, setIsShowingDetail] = useState(false);
@@ -71,6 +72,7 @@ export default function Environments() {
 
 		try {
 			await signInToRadix();
+			setIsAuthenticationCleared(false);
 			toast.style = Toast.Style.Success;
 			toast.title = "Signed in to Radix";
 			toast.message = "Loading environments";
@@ -84,43 +86,48 @@ export default function Environments() {
 	}, [revalidate, revalidateApplications]);
 
 	const signOut = useCallback(async () => {
+		setIsAuthenticationCleared(true);
 		await signOutFromRadix();
 		await showToast({
 			style: Toast.Style.Success,
 			title: "Signed out of Radix",
 		});
-		await revalidateApplications();
-		await revalidate();
-	}, [revalidate, revalidateApplications]);
+	}, []);
+
+	const firstError = error ?? applicationsError;
+	const isSignedOut =
+		isAuthenticationCleared ||
+		firstError instanceof AuthenticationRequiredError;
+	const visibleError =
+		firstError && !isSignedOut ? getErrorMessage(firstError) : undefined;
 
 	const applicationOptions = useMemo(() => {
+		if (isSignedOut) {
+			return [];
+		}
+
 		return applications
 			.map((application) => application.name)
 			.filter((name): name is string => Boolean(name))
 			.sort((left, right) => left.localeCompare(right));
-	}, [applications]);
+	}, [applications, isSignedOut]);
 
 	const environments = useMemo(() => {
-		return result.environments;
-	}, [result.environments]);
+		return isSignedOut ? [] : result.environments;
+	}, [isSignedOut, result.environments]);
 
-	const failedApplications = result.failedApplications;
-
-	const firstError = error ?? applicationsError;
-	const isSignedOut = firstError instanceof AuthenticationRequiredError;
-	const visibleError =
-		firstError && !isSignedOut ? getErrorMessage(firstError) : undefined;
+	const failedApplications = isSignedOut ? [] : result.failedApplications;
 
 	return (
 		<List
-			isLoading={isLoading}
+			isLoading={!isSignedOut && isLoading}
 			isShowingDetail={isShowingDetail}
 			searchBarAccessory={
 				<List.Dropdown
 					tooltip="Filter Application"
 					value={selectedApplication}
 					onChange={setSelectedApplication}
-					isLoading={isLoadingApplications}
+					isLoading={!isSignedOut && isLoadingApplications}
 				>
 					<List.Dropdown.Item title="All" value={ALL_APPLICATIONS} />
 					<List.Dropdown.Section title="Applications">
@@ -160,7 +167,7 @@ export default function Environments() {
 				/>
 			) : null}
 
-			{!isLoading && !error && environments.length === 0 ? (
+			{!isSignedOut && !isLoading && !error && environments.length === 0 ? (
 				<List.EmptyView
 					icon={Icon.Box}
 					title="No Environments"

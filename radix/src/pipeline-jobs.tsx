@@ -34,6 +34,7 @@ export default function PipelineJobs() {
 	const [isShowingDetail, setIsShowingDetail] = useState(false);
 	const [selectedApplication, setSelectedApplication] =
 		useState(ALL_APPLICATIONS);
+	const [isAuthenticationCleared, setIsAuthenticationCleared] = useState(false);
 	const selectedApplicationName =
 		selectedApplication === ALL_APPLICATIONS ? undefined : selectedApplication;
 	const {
@@ -78,6 +79,7 @@ export default function PipelineJobs() {
 
 		try {
 			await signInToRadix();
+			setIsAuthenticationCleared(false);
 			toast.style = Toast.Style.Success;
 			toast.title = "Signed in to Radix";
 			toast.message = "Loading pipeline jobs";
@@ -91,41 +93,49 @@ export default function PipelineJobs() {
 	}, [revalidate, revalidateApplications]);
 
 	const signOut = useCallback(async () => {
+		setIsAuthenticationCleared(true);
 		await signOutFromRadix();
 		await showToast({
 			style: Toast.Style.Success,
 			title: "Signed out of Radix",
 		});
-		await revalidateApplications();
-		await revalidate();
-	}, [revalidate, revalidateApplications]);
+	}, []);
+
+	const firstError = error ?? applicationsError;
+	const isSignedOut =
+		isAuthenticationCleared ||
+		firstError instanceof AuthenticationRequiredError;
+	const visibleError =
+		firstError && !isSignedOut ? getErrorMessage(firstError) : undefined;
 
 	const jobs = useMemo(() => {
-		return result?.jobs ?? [];
-	}, [result]);
+		return isSignedOut ? [] : (result?.jobs ?? []);
+	}, [isSignedOut, result]);
 
-	const failedApplications = result?.failedApplications ?? [];
+	const failedApplications = isSignedOut
+		? []
+		: (result?.failedApplications ?? []);
 	const applicationOptions = useMemo(() => {
+		if (isSignedOut) {
+			return [];
+		}
+
 		return applications
 			.map((application) => application.name)
 			.filter((name): name is string => Boolean(name))
 			.sort((left, right) => left.localeCompare(right));
-	}, [applications]);
-	const firstError = error ?? applicationsError;
-	const isSignedOut = firstError instanceof AuthenticationRequiredError;
-	const visibleError =
-		firstError && !isSignedOut ? getErrorMessage(firstError) : undefined;
+	}, [applications, isSignedOut]);
 
 	return (
 		<List
-			isLoading={isLoading}
+			isLoading={!isSignedOut && isLoading}
 			isShowingDetail={isShowingDetail}
 			searchBarAccessory={
 				<List.Dropdown
 					tooltip="Filter Application"
 					value={selectedApplication}
 					onChange={setSelectedApplication}
-					isLoading={isLoadingApplications}
+					isLoading={!isSignedOut && isLoadingApplications}
 				>
 					<List.Dropdown.Item title="All" value={ALL_APPLICATIONS} />
 					<List.Dropdown.Section title="Applications">
@@ -165,7 +175,8 @@ export default function PipelineJobs() {
 				/>
 			) : null}
 
-			{!isLoading &&
+			{!isSignedOut &&
+			!isLoading &&
 			!isLoadingApplications &&
 			!firstError &&
 			jobs.length === 0 &&

@@ -29,6 +29,7 @@ import {
 export default function Applications() {
 	const host = getCurrentApiHost();
 	const [isShowingDetail, setIsShowingDetail] = useState(false);
+	const [isAuthenticationCleared, setIsAuthenticationCleared] = useState(false);
 	const {
 		data: applications = [],
 		error,
@@ -51,6 +52,7 @@ export default function Applications() {
 
 		try {
 			await signInToRadix();
+			setIsAuthenticationCleared(false);
 			toast.style = Toast.Style.Success;
 			toast.title = "Signed in to Radix";
 			toast.message = "Loading applications";
@@ -63,13 +65,13 @@ export default function Applications() {
 	}, [revalidate]);
 
 	const signOut = useCallback(async () => {
+		setIsAuthenticationCleared(true);
 		await signOutFromRadix();
 		await showToast({
 			style: Toast.Style.Success,
 			title: "Signed out of Radix",
 		});
-		await revalidate();
-	}, [revalidate]);
+	}, []);
 
 	const sortedApplications = useMemo(() => {
 		return [...applications].sort((left, right) =>
@@ -77,13 +79,15 @@ export default function Applications() {
 		);
 	}, [applications]);
 
-	const isSignedOut = error instanceof AuthenticationRequiredError;
+	const isSignedOut =
+		isAuthenticationCleared || error instanceof AuthenticationRequiredError;
 	const visibleError =
 		error && !isSignedOut ? getErrorMessage(error) : undefined;
+	const visibleApplications = isSignedOut ? [] : sortedApplications;
 
 	return (
 		<List
-			isLoading={isLoading}
+			isLoading={!isSignedOut && isLoading}
 			isShowingDetail={isShowingDetail}
 			searchBarPlaceholder="Search Radix applications..."
 		>
@@ -111,7 +115,10 @@ export default function Applications() {
 				/>
 			) : null}
 
-			{!isLoading && !error && sortedApplications.length === 0 ? (
+			{!isSignedOut &&
+			!isLoading &&
+			!error &&
+			visibleApplications.length === 0 ? (
 				<List.EmptyView
 					icon={Icon.Box}
 					title="No Applications"
@@ -122,9 +129,9 @@ export default function Applications() {
 				/>
 			) : null}
 
-			{sortedApplications.length > 0 ? (
+			{visibleApplications.length > 0 ? (
 				<List.Section title="Applications">
-					{sortedApplications.map((application, index) => {
+					{visibleApplications.map((application, index) => {
 						const applicationId = application.name ?? `unnamed-${index}`;
 
 						return (

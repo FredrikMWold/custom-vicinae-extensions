@@ -14,6 +14,8 @@ import {
 } from "./config";
 
 const CALLBACK_TIMEOUT_MS = 5 * 60 * 1000;
+let authenticationGeneration = 0;
+let refreshAccessTokenPromise: Promise<string> | undefined;
 
 const oauthClient = new OAuth.PKCEClient({
 	providerName: "Radix",
@@ -32,9 +34,16 @@ export class AuthenticationRequiredError extends Error {
 
 export const getStoredTokens = () => oauthClient.getTokens();
 
-export const signOutFromRadix = () => oauthClient.removeTokens();
+export const signOutFromRadix = async () => {
+	authenticationGeneration += 1;
+	await oauthClient.removeTokens();
+};
 
 export const signInToRadix = async () => {
+	authenticationGeneration += 1;
+	const signInGeneration = authenticationGeneration;
+	await oauthClient.removeTokens();
+
 	const authRequest = createAuthorizationRequest();
 	const { authorizationCode, redirectUri } = await receiveAuthorizationCode(
 		authRequest.state,
@@ -48,6 +57,10 @@ export const signInToRadix = async () => {
 		codeVerifier: authRequest.codeVerifier,
 		redirectUri,
 	});
+
+	if (authenticationGeneration !== signInGeneration) {
+		throw new AuthenticationRequiredError("Radix sign-in was cancelled.");
+	}
 
 	await oauthClient.setTokens(tokenResponse);
 	return tokenResponse;
@@ -71,10 +84,54 @@ export const getValidAccessToken = async () => {
 		);
 	}
 
-	const refreshedTokens = await refreshTokens(tokenSet.refreshToken);
-	await oauthClient.setTokens(refreshedTokens);
+	if (!refreshAccessTokenPromise) {
+		const refreshGeneration = authenticationGeneration;
+		const refreshPromise = refreshAccessToken(
+			tokenSet.refreshToken,
+			refreshGeneration,
+		);
+		refreshAccessTokenPromise = refreshPromise;
+		refreshPromise.then(
+			() => {
+				if (refreshAccessTokenPromise === refreshPromise) {
+					refreshAccessTokenPromise = undefined;
+				}
+			},
+			() => {
+				if (refreshAccessTokenPromise === refreshPromise) {
+					refreshAccessTokenPromise = undefined;
+				}
+			},
+		);
+	}
 
-	return refreshedTokens.access_token;
+	return refreshAccessTokenPromise;
+};
+
+const refreshAccessToken = async (
+	refreshToken: string,
+	refreshGeneration: number,
+) => {
+	try {
+		const refreshedTokens = await refreshTokens(refreshToken);
+
+		if (authenticationGeneration !== refreshGeneration) {
+			throw new AuthenticationRequiredError(
+				"Radix session changed while refreshing credentials.",
+			);
+		}
+
+		await oauthClient.setTokens(refreshedTokens);
+		return refreshedTokens.access_token;
+	} catch {
+		if (authenticationGeneration === refreshGeneration) {
+			await signOutFromRadix();
+		}
+
+		throw new AuthenticationRequiredError(
+			"Radix session expired. Sign in again.",
+		);
+	}
 };
 
 type AuthorizationRequest = {

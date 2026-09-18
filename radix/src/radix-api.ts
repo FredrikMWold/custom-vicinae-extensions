@@ -1,5 +1,9 @@
 import { getPreferenceValues } from "@vicinae/api";
-import { AuthenticationRequiredError, getValidAccessToken } from "./auth";
+import {
+	AuthenticationRequiredError,
+	getValidAccessToken,
+	signOutFromRadix,
+} from "./auth";
 import {
 	getApplicationFilter,
 	getRadixApiBaseUrl,
@@ -209,7 +213,8 @@ const getApplicationDetailsOrFallback = async (
 			...application,
 			...(await getApplication(application.name)),
 		};
-	} catch {
+	} catch (error) {
+		rethrowAuthenticationRequired(error);
 		return application;
 	}
 };
@@ -217,7 +222,8 @@ const getApplicationDetailsOrFallback = async (
 const getApplicationJobsOrEmpty = async (applicationName: string) => {
 	try {
 		return await getApplicationJobs(applicationName);
-	} catch {
+	} catch (error) {
+		rethrowAuthenticationRequired(error);
 		return [];
 	}
 };
@@ -225,7 +231,8 @@ const getApplicationJobsOrEmpty = async (applicationName: string) => {
 const getApplicationCostOrUndefined = async (applicationName: string) => {
 	try {
 		return await getApplicationFutureCost(applicationName);
-	} catch {
+	} catch (error) {
+		rethrowAuthenticationRequired(error);
 		return undefined;
 	}
 };
@@ -251,6 +258,13 @@ export const getApplicationFutureCost = async (
 	);
 
 	if (!response.ok) {
+		if (response.status === 401 || response.status === 403) {
+			await signOutFromRadix();
+			throw new AuthenticationRequiredError(
+				"Radix rejected the stored credentials. Sign in again.",
+			);
+		}
+
 		throw new RadixApiError(
 			`Radix cost request failed with ${response.status} ${response.statusText}`,
 			response.status,
@@ -303,7 +317,8 @@ export const getEnvironmentOverview = async (
 									environment.name,
 								)),
 							};
-						} catch {
+						} catch (error) {
+							rethrowAuthenticationRequired(error);
 							return environment;
 						}
 					},
@@ -453,6 +468,7 @@ export const radixFetch = async <T>(path: string): Promise<T> => {
 	});
 
 	if (response.status === 401 || response.status === 403) {
+		await signOutFromRadix();
 		throw new AuthenticationRequiredError(
 			"Radix rejected the stored credentials. Sign in again.",
 		);
@@ -583,4 +599,10 @@ const getErrorMessage = (error: unknown) => {
 	}
 
 	return String(error);
+};
+
+const rethrowAuthenticationRequired = (error: unknown) => {
+	if (error instanceof AuthenticationRequiredError) {
+		throw error;
+	}
 };
